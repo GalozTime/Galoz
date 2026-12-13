@@ -85,11 +85,33 @@
                 },
                 {
                     "name": "",
+                    "id": "96212777-79f6-4227-812d-25e5c4cad8e1",
+                    "path": "<Gamepad>/leftStick",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Joystic",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "438ef142-37a4-4670-acf7-b3e5b0985527",
                     "path": "<Mouse>/delta",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
+                    "action": "Look",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "f7931955-1e00-4a70-a058-965a5966be9b",
+                    "path": "<Gamepad>/rightStick",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Joystic",
                     "action": "Look",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -101,6 +123,11 @@
         {
             "name": "Keyboard&Mouse",
             "bindingGroup": "Keyboard&Mouse",
+            "devices": []
+        },
+        {
+            "name": "Joystic",
+            "bindingGroup": "Joystic",
             "devices": []
         }
     ]
