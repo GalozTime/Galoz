@@ -2,105 +2,122 @@ using UnityEngine;
 
 public class Movement : MonoBehaviour
 {
-    public Transform posA;
-    public Transform posB;
-    public Transform targetCharacter;
+    [Header("References")]
+    [SerializeField] private Transform posA;
+    [SerializeField] private Transform posB;
+    [SerializeField] private Transform targetCharacter;
+    [SerializeField] private Animator animator;
 
-    public float speed = 3f;
-    public float minDistnce = 1.5f;
-    public float lookUmbral = .6f;
-    private Vector3 target;
+    [Header("Setting")]
+    [SerializeField] private float speed = 3f;
+    [SerializeField] private float minDistance = 1.5f;
+    [SerializeField] private float lookUmbral = .6f;
+    [SerializeField] private float maxDistance = 25f;
+    [SerializeField] private float rotateSpeed = 8f;
+    [SerializeField] private float waitDuration = 3f;
 
-    private Vector3 endPosition;
-    Transform Follow;
-    bool canLook;
-    bool activateLook;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    public Vector3 patrolTarget{get; private set;}
+    public Vector3 chaseOrigen{get; private set;}
+
+    public StateMachine machine {get; private set;}
+
+    public FollowState follow{get; private set;}
+    public PatrolState patrol{get; private set;}
+    public IdleState idle{get; private set;}
+    public ReturnState returnState{get; private set;}
+    public Transform TargetCharacter { get => targetCharacter;}
+
     void Awake()
     { 
-        Follow = null;
-        target = posB.position;
-        canLook = true;
+        machine = new StateMachine();
+
+        follow = new FollowState(this);
+        patrol = new PatrolState(this);
+        idle = new IdleState(this, waitDuration);
+        returnState = new ReturnState(this);
     }
     void Start()
     {
         transform.position = posA.position;
-        endPosition = transform.position;
+        patrolTarget = posB.position;
+
+        machine.ChangeState(patrol);
 
     }
-
-    // Update is called once per frame
     void Update()
     {
-       //Debug.Log($"Follow: {Follow != null} | canLook: {canLook} | activateLook: {activateLook}");
-        
-       if(Follow != null)
-        {
-            canLook = false;
-            Follower(); 
-            if(Vector3.Distance(transform.position, endPosition) > 25)
-            {
-                Follow = null;
-                activateLook = true;
-            }
-        }
-        else
-        {
-            PingPong();
-            if(canLook)
-                Looking(); 
-        }
-           
-            
-             
-            
-        
+       machine.Tick();
     }
 
-    private void PingPong()
+    public void Move(Vector3 destination)
     {
-        transform.position = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
-        Vector3 goals = target - transform.position;
-        if(goals.sqrMagnitude < .001f)
+
+        Vector3 direction = destination - transform.position;
+
+        direction.y = 0f;
+
+        if(direction.sqrMagnitude > 0.001f)
         {
-            target = (target == posB.position) ? posA.position : posB.position;
-            endPosition = target;
-            if (activateLook)
-            {
-                canLook = true;
-                activateLook = false;
-            }
-                
-        }
-             
-    }
-
-    private void Follower()
-    {
-        if(targetCharacter == null) return;
-
-        Vector3 direction = targetCharacter.position - transform.position;
-
-        if(direction.sqrMagnitude > minDistnce * minDistnce)
-        {
-            transform.position = Vector3.MoveTowards(
-                transform.position,
-                targetCharacter.position,
-                speed * Time.deltaTime
+            Quaternion rotation = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                rotation,
+                1 - Mathf.Exp(-rotateSpeed * Time.deltaTime)
             );
         }
+        transform.position = Vector3.MoveTowards(
+                transform.position,
+                destination,
+                speed * Time.deltaTime
+            );
+             
     }
 
-    private void Looking()
+    public bool HasArribed(Vector3 destination)
     {
-        Debug.Log("Entrando en Looking");
-
-        Vector3 targetNormalize = (targetCharacter.position - transform.position).normalized;
-        float look = Vector3.Dot(transform.forward, targetNormalize);
-
-        Debug.Log("Dot: " + look);
-
-        if(look >= lookUmbral)
-            Follow = targetCharacter;
+        return (destination - transform.position).sqrMagnitude < .001f;
     }
+
+    public void ChangePatrolTarget()
+    {
+        patrolTarget = patrolTarget == posB.position
+            ? posA.position: posB.position;
+    }
+
+    public bool CanSeePlayer()
+    {
+        if(TargetCharacter == null) return false;
+
+        Vector3 direction = (TargetCharacter.position - transform.position).normalized;
+
+        float look = Vector3.Dot(transform.forward, direction);
+
+        return look >= lookUmbral;
+    }
+    public bool IsNearPlayer()
+    {
+        if(TargetCharacter == null) return false;
+
+        return (TargetCharacter.position - transform.position).sqrMagnitude <= (minDistance * minDistance);
+    }
+
+
+    public void SetChaseOrigen()
+    {
+        chaseOrigen = transform.position;
+    }
+
+    public bool ExceededDistance()
+    {
+        if(TargetCharacter == null) return false;
+
+        return (TargetCharacter.position - chaseOrigen).sqrMagnitude > (maxDistance * maxDistance);
+    }
+
+    public void SetWalking(bool changeWalk)
+    {
+        animator.SetBool("isWalking", changeWalk);
+    }
+
+
 }
