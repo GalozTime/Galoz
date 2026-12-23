@@ -32,7 +32,10 @@ public class PlayerMovement : MonoBehaviour
         input = GetComponent<PlayerInputReader>();
 
         if (animator == null)
-            animator = GetComponentInChildren<Animator>();
+    animator = GetComponentInChildren<Animator>();
+
+if (animator != null)
+    animator.applyRootMotion = false;
     }
 
     private void Update()
